@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日本冬季之旅每日地圖</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f6f9,#0b1626);--ink:light-dark(#0f2340,#e6edf5);--mute:light-dark(#566579,#9aabbf);
+--acc:#d6402b;--card:light-dark(#ffffff,#122238);--line:light-dark(#dbe3ec,#223752);--pin:#0f2340}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+header{background:#0f2340;color:#f3f6f9;padding:28px 0 0}
+header h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:900}
+header p{margin:0 0 18px;opacity:.85}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:end}
+#ov{height:min(62vw,480px);border-radius:14px 14px 0 0}
+.hl{font-size:14px;opacity:.85;padding-bottom:20px}.hl b{color:#fff}
+.nav{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:6px;padding:10px 18px;max-width:1240px;margin:0 auto;overflow-x:auto}
+.nav a{flex:none;text-decoration:none;color:inherit;padding:8px 12px;border-radius:999px;font-size:14px;font-weight:500;min-height:40px;display:flex;align-items:center}
+.nav a:hover,.nav a:focus-visible{background:var(--ink);color:var(--bg);outline:none}
+.days{display:grid;gap:22px;padding:22px 0 40px}
+section{background:var(--card);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.maps{display:grid;grid-auto-rows:minmax(320px,1fr)}
+.maps .z{min-height:240px;border-top:2px solid var(--line)}
+.info{padding:20px 22px}
+.info h2{margin:0;font-size:26px;line-height:1.1;font-weight:900}
+.info .d{color:var(--acc);font-weight:700;font-size:14px;margin-bottom:4px}
+.info .sub{color:var(--mute);margin:4px 0 14px;font-size:15px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+li{display:grid;grid-template-columns:3.6em 26px minmax(0,1fr);gap:8px;align-items:start;font-size:15px}
+li .t{color:var(--mute);font-variant-numeric:tabular-nums;font-size:13px;padding-top:2px}
+.b{width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:12px;font-weight:700;display:grid;place-items:center}
+.b.e{background:none}
+.go{display:inline-flex;align-items:center;margin-top:16px;padding:10px 16px;min-height:44px;border-radius:10px;background:var(--acc);color:#fff;text-decoration:none;font-weight:700;font-size:15px}
+.key{display:flex;flex-wrap:wrap;gap:14px;color:var(--mute);font-size:13px;margin-top:12px}
+.key svg{width:28px;height:8px;vertical-align:middle;margin-right:4px}
+.note{color:var(--mute);font-size:13px;padding-bottom:30px}
+.pin{width:24px;height:24px;border-radius:50%;background:var(--pin);color:#fff;border:2px solid #fff;font:700 12px/20px "Noto Sans TC",sans-serif;text-align:center;box-shadow:0 1px 4px #0006}
+.pin.o{width:14px;height:14px;background:var(--acc)}
+.leaflet-tooltip.lb{background:#fffffff0;border:0;box-shadow:0 1px 3px #0003;color:#0f2340;font:700 12px "Noto Sans TC",sans-serif;padding:2px 6px}
+.leaflet-tooltip.lb:before{display:none}
+.lb i{color:var(--acc);font-style:normal}
+.hint{position:absolute;inset:auto 8px 8px auto;z-index:500;background:#0f2340cc;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;pointer-events:none}
+.leaflet-container{font-family:inherit;background:#cfe0ec}
+@media(max-width:820px){.hero,section{grid-template-columns:minmax(0,1fr)}.hl{display:none}}
+</style>
+</head>
+<body>
+<header id="top">
+<div class="wrap">
+<h1>日本冬季之旅・每日地圖</h1>
+<p>2027/1/9–1/17｜關西進、小松出｜京都 → 松本 → 金澤</p>
+<div class="hero">
+<div id="ov"></div>
+<div class="hl" id="hl"></div>
+</div>
+</div>
+</header>
+<nav class="nav"><div class="scroll" id="nav"></div></nav>
+<main class="wrap">
+<div class="days" id="days"></div>
+<p class="note">地圖上的連線為兩點直線示意，點位為概略位置，不代表實際鐵道或道路；按「Google Maps 開啟」查看實際導航。1/15、1/16 可依雪山能見度互換。地圖底圖 © OpenStreetMap 貢獻者、© CARTO。</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+{
+const D=[
+{d:'1/9 六',t:'抵達關西',s:'深夜抵達，直接入住',
+pts:[['關西機場',34.432,135.230,'l'],['關西機場華盛頓酒店',34.41,135.297,'r']],
+r:[[0,1,'rail']],
+it:[['21:45','抵達關西機場、入境領行李',1],['23:00','JR／南海或接駁至臨空城',0],['23:30','入住休息',2]],
+g:['Kansai International Airport','Kansai Airport Washington Hotel']},
+{d:'1/10 日',t:'大阪美術館 → 京都',s:'大英博物館日本美術收藏「百花繚亂」',
+pts:[['臨空城',34.41,135.297,'r'],['大阪站（寄放行李）',34.7025,135.4959,'r'],['大阪中之島美術館',34.6915,135.492,'l'],['ASAI 京都四条',35.0035,135.7555,'l'],['四条河原町・先斗町',35.004,135.770,'r']],
+r:[[0,1,'rail'],[1,2,'walk'],[2,1,'walk'],[1,3,'rail'],[3,4,'walk']],
+it:[['09:00','臨空城 → 大阪站，寄放行李',2],['10:45','大阪中之島美術館',3],['13:15','午餐、取行李',0],['15:00','JR 京都線，入住飯店',4],['17:00','四条河原町、先斗町晚餐',5]],
+g:['Rinku Town Station','Osaka Station','Nakanoshima Museum of Art, Osaka','Kyoto Station','Pontocho, Kyoto']},
+{d:'1/11 一',t:'金閣寺・嵐山',s:'成人之日假日，預留排隊時間',
+pts:[['ASAI 京都四条',35.0035,135.7555,'b'],['北大路站',35.044,135.7587,'r'],['金閣寺',35.0394,135.7292,'t'],['北野白梅町',35.0284,135.7339,'r'],['渡月橋',35.0127,135.6777,'b'],['天龍寺・竹林小徑',35.0165,135.6728,'t'],['四条烏丸',35.0037,135.7597,'r']],
+r:[[0,1,'rail'],[1,2,'bus'],[2,3,'bus'],[3,4,'rail'],[4,5,'walk'],[5,6,'rail']],
+it:[['08:45','烏丸線至北大路',2],['09:30','轉巴士，金閣寺',3],['10:30','巴士至北野白梅町，搭嵐電',4],['11:45','嵐山午餐、渡月橋',5],['13:15','天龍寺（選配）',6],['14:15','竹林小徑（選配）',6],['15:30','嵐電／阪急回四条烏丸',7]],
+g:['Shijo Station, Kyoto','Kinkakuji','Togetsukyo Bridge','Tenryuji','Arashiyama Bamboo Grove','Shijo Karasuma']},
+{d:'1/12 二',t:'京都 → 松本',s:'東海道新幹線轉特急 Shinano，約 3–3.5 小時',
+pts:[['京都站',34.9858,135.7588,'b'],['名古屋站',35.1709,136.8815,'r'],['松本',36.2331,137.9672,'r']],
+r:[[0,1,'rail'],[1,2,'rail']],
+it:[['09:30','京都 → 名古屋（新幹線）',1],['','名古屋 → 松本（特急 Shinano）',2],['13:00','午餐、飯店寄放行李',3],['14:30','松本城',0],['16:00','中町通、繩手通',0],['17:30','入住、溫泉、晚餐',0]],
+g:['Kyoto Station','Nagoya Station','Matsumoto Station','Matsumoto Castle','Nakamachi Street, Matsumoto'],
+zoom:{t:'松本市區',pts:[['松本站',36.231,137.9645,'b'],['野乃松本',36.2322,137.9662,'l'],['松本城',36.2386,137.9689,'t'],['中町通',36.2333,137.9698,'r'],['繩手通',36.2350,137.9712,'r']],r:[[0,2,'walk'],[2,4,'walk'],[4,3,'walk'],[3,1,'walk']]}},
+{d:'1/13 三',t:'茅野繩文・藤森照信',s:'茅野站起預約計程車',
+pts:[['松本站',36.231,137.9645,'r'],['茅野站',35.9947,138.1525,'l'],['尖石繩文考古館',36.012,138.230,'t'],['守矢史料館・藤森茶室',35.9755,138.1405,'b']],
+r:[[0,1,'rail'],[1,2,'taxi'],[2,3,'taxi'],[3,1,'taxi']],
+it:[['08:30','JR 松本 → 茅野',2],['09:45','尖石繩文考古館、遺跡',3],['12:00','午餐',0],['13:15','神長官守矢史料館',4],['14:00','高過庵、低過庵、空飛泥舟',4],['15:30','茅野站 → 松本',1]],
+g:['Matsumoto Station','Chino Station','Togariishi Jomon Archaeological Museum','Jinchokan Moriya Historical Museum','Takasugi-an','Chino Station'],
+zoom:{t:'守矢史料館周邊',pts:[['神長官守矢史料館',35.976,138.1396,'l'],['高過庵・低過庵',35.9748,138.1418,'r'],['空飛泥舟',35.9752,138.1412,'t']],r:[[0,2,'walk'],[2,1,'walk']]}},
+{d:'1/14 四',t:'草間彌生 → 金澤',s:'松本 → 長野（特急）→ 金澤（北陸新幹線）',
+pts:[['松本市美術館・松本站',36.2315,137.97,'r'],['長野站',36.6431,138.1886,'r'],['金澤站',36.5781,136.6478,'t'],['SOKI・近江町市場',36.571,136.656,'b']],
+r:[[0,1,'rail'],[1,2,'rail'],[2,3,'bus']],
+it:[['09:00','松本市美術館《魂のおきどころ》',1],['11:15','取行李、午餐',1],['13:00','特急至長野',2],['','北陸新幹線至金澤',3],['16:00','入住、近江町海鮮晚餐',4]],
+g:['Matsumoto City Museum of Art','Matsumoto Station','Nagano Station','Kanazawa Station','Omicho Market']},
+{d:'1/15 五',t:'金澤藝術與建築',s:'21 世紀美術館、國立工藝館、兼六園',
+pts:[['SOKI・近江町市場',36.5712,136.6558,'r'],['金澤 21 世紀美術館',36.5609,136.6582,'l'],['國立工藝館',36.5594,136.6606,'b'],['兼六園',36.5625,136.6628,'r'],['香林坊',36.5626,136.6527,'l']],
+r:[[0,1,'bus'],[1,2,'walk'],[2,3,'walk'],[3,4,'walk']],
+it:[['08:00','早餐、近江町市場',1],['10:00','金澤 21 世紀美術館',2],['13:45','國立工藝館',3],['15:00','兼六園雪吊',4],['16:30','香林坊購物、晚餐',5]],
+g:['Omicho Market','21st Century Museum of Contemporary Art, Kanazawa','National Crafts Museum, Kanazawa','Kenrokuen','Korinbo, Kanazawa']},
+{d:'1/16 六',t:'雨晴海岸・立山連峰',s:'冰見線班次少，先確認往返時刻',
+pts:[['金澤站',36.5781,136.6478,'b'],['高岡站',36.7552,137.0233,'r'],['雨晴海岸',36.811,137.052,'r']],
+r:[[0,1,'rail'],[1,2,'rail']],
+it:[['09:00','IR／愛之風至高岡',2],['','轉 JR 冰見線至雨晴',3],['10:40','道之驛展望台、海景咖啡',3],['13:00','義經岩、女岩（視風雪）',3],['14:30','原路回金澤',1]],
+g:['Kanazawa Station','Takaoka Station','Amaharashi Station','Michi no Eki Amaharashi','Yoshitsune Iwa'],
+zoom:{t:'雨晴海岸（位置概略）',pts:[['雨晴站',36.8103,137.0495,'l'],['道之驛雨晴・ISOMI TERRACE',36.8112,137.0535,'r'],['義經岩・女岩',36.8135,137.0558,'t']],r:[[0,1,'walk'],[1,2,'walk']]}},
+{d:'1/17 日',t:'金澤 → 小松 → 台北',s:'IT253 16:45 起飛，目標提前約四小時到機場',
+pts:[['SOKI・近江町市場',36.5712,136.6558,'r'],['金澤站西口',36.5785,136.6463,'t'],['小松機場',36.3946,136.4066,'r']],
+r:[[0,1,'bus'],[1,2,'bus']],
+it:[['07:30','近江町市場最後採買',1],['10:30','金澤站西口搭機場巴士',2],['12:00','抵達小松機場、退稅確認',3],['16:45','IT253 起飛',0]],
+g:['Omicho Market','Kanazawa Station West Exit','Komatsu Airport']}
+];
+const OV={pts:[['關西機場',34.432,135.230,'l','1'],['大阪',34.70,135.50,'l','2'],['京都',35.01,135.76,'l','2–4'],['名古屋',35.17,136.88,'b','4'],['松本',36.23,137.97,'r','4–6'],['茅野',35.99,138.15,'r','5'],['長野',36.64,138.19,'r','6'],['金澤',36.57,136.65,'l','6–9'],['雨晴',36.81,137.05,'t','8'],['小松機場',36.39,136.41,'l','9']],
+r:[[0,1,'rail'],[1,2,'rail'],[2,3,'rail'],[3,4,'rail'],[4,5,'rail'],[4,6,'rail'],[6,7,'rail'],[7,8,'rail'],[7,9,'bus']]};
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const G=s=>'https://www.google.com/maps/dir/'+s.map(encodeURIComponent).join('/');
+const M={rail:{d:null,w:4,c:'#0f2340'},bus:{d:'8 6',w:3,c:'#d6402b'},taxi:{d:'2 7',w:4,c:'#d6402b'},walk:{d:'1 6',w:3,c:'#d6402b'}};
+const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+const TILE='https://{s}.basemaps.cartocdn.com/'+(dark?'dark_all':'rastertiles/voyager')+'/{z}/{x}/{y}{r}.png';
+const ATTR='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+const DIR={r:['right',[14,0]],l:['left',[-14,0]],t:['top',[0,-14]],b:['bottom',[0,14]]};
+const touch=matchMedia('(pointer: coarse)').matches;
+
+function mk(el,data,o={}){
+  const map=L.map(el,{scrollWheelZoom:false,dragging:!touch,tap:false,zoomSnap:.25});
+  L.tileLayer(TILE,{attribution:ATTR,subdomains:'abcd',maxZoom:19}).addTo(map);
+  for(const [i,j,m] of data.r){const A=data.pts[i],B=data.pts[j],s=M[m];
+    L.polyline([[A[1],A[2]],[B[1],B[2]]],{color:s.c,weight:s.w,dashArray:s.d,opacity:.9}).addTo(map)}
+  data.pts.forEach((p,i)=>{
+    const icon=L.divIcon({className:'',html:o.ov?'<div class="pin o"></div>':`<div class="pin">${i+1}</div>`,iconSize:o.ov?[14,14]:[24,24]});
+    const [dir,off]=DIR[p[3]||'r'];
+    L.marker([p[1],p[2]],{icon,keyboard:false}).addTo(map)
+     .bindTooltip(esc(p[0])+(p[4]?` <i>D${p[4]}</i>`:''),{permanent:true,direction:dir,offset:off,className:'lb'});
+  });
+  const fit=()=>map.fitBounds(data.pts.map(p=>[p[1],p[2]]),{padding:o.ov?[60,40]:[110,50],maxZoom:o.max||16});
+  fit();
+  if(touch){const h=document.createElement('div');h.className='hint';h.textContent='點一下地圖即可拖曳';el.appendChild(h);
+    map.once('click',()=>{map.dragging.enable();h.remove()})}
+  else map.once('focus click',()=>map.scrollWheelZoom.enable());
+  new ResizeObserver(()=>{map.invalidateSize()}).observe(el);
+  return map;
+}
+
+const ln=(d,c)=>`<svg viewBox="0 0 28 8"><line x1="2" y1="4" x2="26" y2="4" stroke="${c}" stroke-width="3" stroke-dasharray="${d}" stroke-linecap="round"/></svg>`;
+const key=`<div class="key"><span>${ln('','var(--ink)')}鐵路・地鐵</span><span>${ln('7 5','var(--acc)')}巴士</span><span>${ln('2 5','var(--acc)')}計程車</span><span>${ln('1 4','var(--acc)')}步行</span></div>`;
+document.getElementById('nav').innerHTML='<a href="#top">總覽</a>'+D.map((d,i)=>`<a href="#day-${i+1}">D${i+1} ${d.d.split(' ')[0]}</a>`).join('');
+document.getElementById('hl').innerHTML=D.map((d,i)=>`<div><b>D${i+1}</b> ${esc(d.t)}</div>`).join('');
+document.getElementById('days').innerHTML=D.map((d,i)=>`<section id="day-${i+1}"><div class="maps"><div id="m${i}"></div>${d.zoom?`<div class="z" id="z${i}"></div>`:''}</div><div class="info"><div class="d">DAY ${i+1}｜${d.d}</div><h2>${esc(d.t)}</h2><p class="sub">${esc(d.s)}</p><ol>${d.it.map(([t,x,n])=>`<li><span class="t">${t}</span><span class="b${n?'':' e'}">${n||''}</span><span>${esc(x)}</span></li>`).join('')}</ol><a class="go" href="${G(d.g)}" target="_blank" rel="noopener">Google Maps 開啟本日路線 ↗</a>${key}</div></section>`).join('');
+mk(document.getElementById('ov'),OV,{ov:1,max:9});
+D.forEach((d,i)=>{mk(document.getElementById('m'+i),d);if(d.zoom)mk(document.getElementById('z'+i),{pts:d.zoom.pts.map(p=>[...p]),r:d.zoom.r},{max:17})});
+}
+</script>
+</body>
+</html>
